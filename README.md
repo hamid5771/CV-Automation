@@ -50,10 +50,93 @@ The pipeline consists of three distinct phases:
 
 ## 🚀 Installation & Setup
 
-**1. Clone the repository and install dependencies**
+### 1. Clone the repository and install dependencies
+
 ```bash
 # Using uv for ultra-fast dependency resolution
 uv pip install google-api-python-client google-auth-httplib2 google-auth-oauthlib playwright pymongo python-dotenv google-genai ollama
 
 # Install the Playwright browser binaries
 uv run playwright install chromium
+```
+
+### 2. Configure Secrets
+
+Create a `.env` file in the root directory and add your API keys:
+
+```
+GEMINI_API_KEY=your_gemini_api_key_here
+```
+
+### 3. Configure Google OAuth
+
+Place your downloaded Google OAuth file into the `credentials/` folder.
+Rename it to `credentials.json`.
+
+### 4. Secure the Environment
+
+Ensure your `.gitignore` file includes the following to prevent secret leaks:
+
+```
+.env
+credentials/
+token.json
+__pycache__/
+```
+
+---
+
+## 🏃‍♂️ How to Run the Pipeline
+
+The pipeline is designed to be run sequentially as new job alerts arrive.
+
+### Step 1: Fetch New Emails
+
+```bash
+uv run python gmail_reader.py
+```
+
+**Expected output:** Authenticates with Gmail, parses emails, and logs `✅ New Job Added` to the database.
+
+### Step 2: Scrape Job Descriptions
+
+```bash
+uv run python scraper.py
+```
+
+**Expected output:** Launches Chromium, navigates to URLs, expands job details, slices text, and updates database to `scraped`.
+
+### Step 3: Generate Applications
+
+```bash
+uv run python llm_engine.py
+```
+
+**Expected output:** Routes the scraped job data to the chosen LLM and generates a tailored cover letter with execution metadata.
+
+---
+
+## 🗄️ Database Schema
+
+Data is stored in the `job_automation_db` database under the `linkedin_jobs` collection.
+
+| Field | Type | Description |
+|---|---|---|
+| `_id` | String | The unique 10-digit LinkedIn Job ID. |
+| `title` | String | The job title. |
+| `company` | String | The hiring company. |
+| `url` | String | The direct URL to the job posting. |
+| `status` | String | Pipeline state: `new`, `scraped`, or `failed_scraping`. |
+| `job_description_raw` | String | The complete, unsliced text of the webpage. |
+| `job_description_clean` | String | The parsed, relevant job description. |
+| `number_of_applicants` | Integer | Extracted applicant count. |
+| `time_of_generation` | Datetime | When the job was added to the DB. |
+| `time_of_scrape` | Datetime | When the scraper successfully ran. |
+| `llm_decision` | String | Placeholder for future UI feedback loop. |
+
+---
+
+## 🔧 Database Utilities
+
+* **`backfill_text.py`**: Retroactively applies new text-cleaning logic to existing raw data in the database without needing to re-scrape URLs.
+* **`reset_db.py`**: Bulk-updates jobs from `scraped` back to `new` for testing and debugging purposes.
