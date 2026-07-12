@@ -5,8 +5,14 @@ build/
 dist/
 wheels/
 *.egg-info
-uv.lock
-pyproject.toml
-
+email template html.txt
+about the job section.txt
+linkedin html.txt
+opened job description.txt
+token.json
+credentials
+.env
+test.py
+list_google_models.py
 # Virtual environments
 .venv
